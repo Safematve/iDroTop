@@ -153,6 +153,14 @@ final class FirmwareInstall {
             if (exit != 0 || !finished) throw new IOException(lastError != null ? lastError : "fwprep exited with " + exit);
             if (root.exists() && !deleteTree(root)) throw new IOException("cannot remove the old " + root);
             if (!staging.renameTo(root)) throw new IOException("cannot rename " + staging);
+            // The guest camera, which GuestFiles puts in before every boot as well: done
+            // here too so that the root's first boot has it. It is an extra — iOS boots
+            // without one — so its failure is logged and never the install's.
+            try {
+                GuestFiles.prepareCamera(context, root);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "camera not prepared: iOS boots without one", e);
+            }
             status.done = total();
             status.phase = Phase.DONE;
             Log.i(TAG, "firmware installed");

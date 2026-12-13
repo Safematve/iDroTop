@@ -73,7 +73,8 @@ final class Kernel {
         cmd.add(BatteryLink.socketPath(c).getPath());
         cmd.add("--torch-socket");
         cmd.add(TorchLink.socketPath(c).getPath());
-        GuestFiles.install(c, new File(home, "root"));  // the speaker's driver, the app installer, an 8-bit framebuffer
+        // The speaker's driver, the camera's provider, the app installer, an 8-bit framebuffer.
+        GuestFiles.install(c, new File(home, "root"));
         // Hardware rendering, where the GPU's host starts.
         Device device = Device.current(c);
         PhoneDisplay display = null;

@@ -15,11 +15,40 @@ import (
 	"github.com/blacktop/go-plist"
 )
 
+// defaultZone is the time zone a prepared Data volume starts with, where its zone data has
+// it: Minsk, where this project's phones run, rather than the UTC the volume would default
+// to (GuestFiles.timeZone makes it the Android device's at every boot of the app).
+const defaultZone = "Europe/Minsk"
+
+// timeZoneTarget is what /var/db/timezone/localtime should name for `zone`: the zone's file
+// in the root's zone data, under the path iOS's own Settings writes (tzinit makes
+// /var/db/timezone/zoneinfo point at the system's data, /usr/share/zoneinfo.default). The
+// first directory that holds the zone decides. A directory that is a link is not looked
+// into: it points outside the root (that one is made at boot), and where it points is
+// checked where the data itself is. False leaves the caller its UTC link.
+func timeZoneTarget(root, zone string) (string, bool) {
+	for _, dir := range []struct{ data, link string }{
+		{"usr/share/zoneinfo.default", "/var/db/timezone/zoneinfo"},
+		{"var/db/timezone/zoneinfo", "/var/db/timezone/zoneinfo"},
+		{"usr/share/zoneinfo", "/usr/share/zoneinfo"},
+	} {
+		data := filepath.Join(root, dir.data)
+		if st, err := os.Lstat(data); err != nil || !st.IsDir() {
+			continue
+		}
+		if st, err := os.Stat(filepath.Join(data, zone)); err == nil && st.Mode().IsRegular() {
+			return dir.link + "/" + zone, true
+		}
+	}
+	return "", false
+}
+
 // prepareData makes what the restore process makes on a device and the firmware image does
 // not carry, in the Data volume (/private/var) of root and beside it. It may run again on
 // a root that has booted (scripts/prepare-data.sh runs it before every boot from a
 // computer): what the system has made since is kept, except where it says otherwise.
-// lockscreen leaves the phone's lock screen as the firmware has it.
+// lockscreen leaves the phone's lock screen as the firmware has it; false writes
+// SpringBoard's SBDontLockEver instead, the switch that keeps the phone at its Home Screen.
 func prepareData(root, ikernel string, lockscreen bool) error {
 	v := filepath.Join(root, "private/var")
 	// The xART gigalocker SEP makes at restore, named after the platform UUID (gethostuuid).
@@ -43,9 +72,18 @@ func prepareData(root, ikernel string, lockscreen bool) error {
 	if err := os.Chmod(filepath.Join(v, "keybags"), 0o700); err != nil {
 		return err
 	}
+	// iOS's time zone, Europe/Minsk (GuestFiles.timeZone sets it from Android's at every
+	// boot of the app): /var/db/timezone/localtime names the zone, as the firmware's own
+	// Settings writes it, into the zone data tzinit points /var/db/timezone/zoneinfo at.
+	// A zone the root's data does not have keeps the UTC the Data volume starts as, so that
+	// preparation of a firmware without it still works.
+	zone := "/usr/share/zoneinfo/UTC"
+	if target, ok := timeZoneTarget(root, defaultZone); ok {
+		zone = target
+	}
 	localtime := filepath.Join(v, "db/timezone/localtime")
 	os.Remove(localtime)
-	if err := os.Symlink("/usr/share/zoneinfo/UTC", localtime); err != nil {
+	if err := os.Symlink(zone, localtime); err != nil {
 		return err
 	}
 
@@ -82,11 +120,11 @@ func prepareData(root, ikernel string, lockscreen bool) error {
 			return err
 		}
 	}
-	// No lock screen: the phone is a window on an Android device, which has its own. With
-	// SpringBoard's SBDontLockEver the boot ends at the Home Screen, the screen stays on (no
-	// auto-lock) and the side button does not lock. Set as a managed preference of the user
-	// (what a configuration profile would leave), not in com.apple.springboard.plist, which
-	// SpringBoard rewrites.
+	// The lock screen, as the firmware has it (an iPhone's: swipe up for the Home Screen).
+	// SBDontLockEver, where the lock screen is off, keeps the boot at the Home Screen, the
+	// screen on (no auto-lock) and the phone's side button from locking. Set as a managed
+	// preference of the user (what a configuration profile would leave), not in
+	// com.apple.springboard.plist, which SpringBoard rewrites.
 	managed := filepath.Join(v, "Managed Preferences/mobile")
 	if err := os.MkdirAll(managed, 0o755); err != nil {
 		return err
@@ -331,7 +369,7 @@ func dataCmd(args []string) error {
 	fl := flag.NewFlagSet("data", flag.ExitOnError)
 	root := fl.String("root", "", "the root")
 	ikernel := fl.String("ikernel", "", "ikernel, which runs the firmware's newfs_apfs for the disk")
-	lockscreen := fl.Bool("lockscreen", false, "keep the phone's lock screen")
+	lockscreen := fl.Bool("lockscreen", true, "keep the phone's lock screen (false: never lock)")
 	fl.Parse(args)
 	if *root == "" || fl.NArg() != 0 {
 		usage()

@@ -73,6 +73,7 @@ func install(args []string) error {
 	socket := fl.String("local-ipsw-socket", "", "private Unix socket for IPSW descriptor")
 	keep := fl.Bool("keep", false, "keep the images afterwards")
 	device := fl.String("device", phoneDevice, "the device the firmware is for")
+	lockscreen := fl.Bool("lockscreen", true, "keep the phone's lock screen (false: never lock)")
 	fl.Parse(args)
 	if *firmware == "" || *root == "" || *ikernel == "" {
 		usage()
@@ -192,7 +193,7 @@ func install(args []string) error {
 			return fmt.Errorf("macOS data volume: %w", err)
 		}
 	} else {
-		if err := prepareData(*root, *ikernel, false); err != nil {
+		if err := prepareData(*root, *ikernel, *lockscreen); err != nil {
 			return fmt.Errorf("data volume: %w", err)
 		}
 	}

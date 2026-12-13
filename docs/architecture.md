@@ -58,10 +58,11 @@ preparation step, compiled both as `libfwprep.so` for the Android app and as a h
    sensor services in the existing registry and leaves the Data volume in place.
 5. **Data volume (`fwprep data`).** Creates what a restore leaves on an iPhone: Data volume
    directories, persona manifest, finished Setup Assistant state, missing-hardware daemons
-   disabled, lock screen switched off (`SBDontLockEver` as a managed preference; keep it
-   with `-lockscreen` / `IDROID_LOCKSCREEN=1`), and the sparse APFS disk image formatted by
-   the firmware's own `newfs_apfs` (what `/dev/disk0s1` reads as for boot-time `fsck`; the
-   files themselves live in the root directory).
+   disabled, the phone's lock screen as the firmware has it (an iPhone's; `-lockscreen=false`
+   or `IDROID_LOCKSCREEN=0` switches it off with SpringBoard's `SBDontLockEver`), the
+   Europe/Minsk time zone where the firmware's zone data has it, and the sparse APFS disk
+   image formatted by the firmware's own `newfs_apfs` (what `/dev/disk0s1` reads as for
+   boot-time `fsck`; the files themselves live in the root directory).
 6. **Launchd jobs (`fwprep job`).** Registers iDroid's own guest daemons into the firmware's
    `launchd` job cache (`/System/Library/xpc/launchd.plist`).
 
@@ -156,8 +157,9 @@ benchmarking, and [docs/gpu/README.md](gpu/README.md) for driver workaround deep
   panel full-screen under Android's hidden system bars and around camera cutouts (sized as
   large as fits when aspect ratios differ). There are no on-screen hardware buttons:
   Android's volume keys map to iOS's volume keys, Android's ringer mode is the position of
-  iOS's ring/silent switch (silent or vibrate is silent), and with no lock screen the side
-  button does not lock (tapping wakes the panel if iOS turns it off). Edge swipes forward
+  iOS's ring/silent switch (silent or vibrate is silent), and with iOS's own lock screen on
+  the panel goes dark when iOS auto-locks (tapping it is the side button, which wakes it).
+  Edge swipes forward
   directly to iOS (Home, Control Center); Android briefly overlays system bars when a swipe
   starts at an edge.
   Android's back is iOS's where iOS has a use for it: a back gesture from the left edge is

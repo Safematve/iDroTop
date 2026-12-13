@@ -10,6 +10,42 @@ import (
 	"github.com/blacktop/go-plist"
 )
 
+func TestTimeZoneTarget(t *testing.T) {
+	// An empty root: no zone data, so the Data volume keeps its UTC link.
+	if target, ok := timeZoneTarget(t.TempDir(), "Europe/Minsk"); ok {
+		t.Fatalf("zone in an empty root: %q", target)
+	}
+
+	// The firmware's zone data, /usr/share/zoneinfo.default, which is there at prepare time.
+	root := t.TempDir()
+	data := filepath.Join(root, "usr/share/zoneinfo.default/Europe")
+	if err := os.MkdirAll(data, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(data, "Minsk"), []byte("TZif"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if target, ok := timeZoneTarget(root, "Europe/Minsk"); !ok || target != "/var/db/timezone/zoneinfo/Europe/Minsk" {
+		t.Fatalf("timeZoneTarget = %q, %v", target, ok)
+	}
+	if target, ok := timeZoneTarget(root, "Europe/Nowhere"); ok {
+		t.Fatalf("missing zone: %q", target)
+	}
+
+	// A root whose zone data tzinit has put where iOS reads it, as a directory of its own.
+	root = t.TempDir()
+	data = filepath.Join(root, "var/db/timezone/zoneinfo/Europe")
+	if err := os.MkdirAll(data, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(data, "Minsk"), []byte("TZif"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if target, ok := timeZoneTarget(root, "Europe/Minsk"); !ok || target != "/var/db/timezone/zoneinfo/Europe/Minsk" {
+		t.Fatalf("timeZoneTarget (tzinit's data) = %q, %v", target, ok)
+	}
+}
+
 func TestStageSystemApps(t *testing.T) {
 	root := t.TempDir()
 	staged := filepath.Join(root, "private/var/staged_system_apps")

@@ -49,10 +49,17 @@ final class GuestFiles {
         shallowFramebuffer(root);
         timeZone(root);
         registry(c, root);
-        camera(c, root);
+        prepareCamera(c, root);
     }
 
-    private static void camera(Context c, File root) {
+    /**
+     * The guest camera: the provider module the package carries, with this phone's lenses
+     * written into it and into the capture profile that configures it. Run when an install
+     * finishes (FirmwareInstall) and before every boot, so a root made before the package
+     * had the provider, or by a phone whose lenses were seen differently, has one too. iOS
+     * boots without it: a failure leaves the camera out and is only logged.
+     */
+    static void prepareCamera(Context c, File root) {
         File staging = new File(c.getFilesDir(), "camera-provider");
         if (copy(c, "assets/camera/", staging) == 0) return;
         try {
@@ -86,11 +93,12 @@ final class GuestFiles {
 
     /**
      * iOS's time zone, Android's: /var/db/timezone/localtime names the zone, as the firmware's
-     * own Settings writes it (a link into /var/db/timezone/zoneinfo, which tzinit points at the
-     * system's zone data). `fwprep data` makes a Data volume with UTC there; without this the
-     * status bar's clock is the phone's less its offset from UTC. Set at every boot, so that a
-     * zone Android changed to while iOS was off holds at the next. A zone the firmware's data
-     * does not have leaves the link as it is.
+     * own Settings writes it (a link into /var/db/timezone/zoneinfo, which tzinit points at
+     * the system's zone data). `fwprep data` starts a Data volume at Europe/Minsk, where the
+     * zone data has it (UTC otherwise); at every boot this makes it the Android device's, so
+     * that the status bar's clock is this phone's. A zone Android changed to while iOS was
+     * off holds at the next boot; one the firmware's data does not have leaves the link as
+     * it is.
      */
     private static void timeZone(File root) {
         String zone = java.util.TimeZone.getDefault().getID();

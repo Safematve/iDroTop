@@ -102,8 +102,8 @@ The in-app setup guide checks your device automatically. See
      servers, or lets you pick a local IPSW file already on your phone.
    - **Prepare:** unpacks and prepares the firmware on the phone (about two minutes).
 3. **Boot iOS.** The first boot takes a few minutes at the Apple logo, like setting up a
-   newly restored iPhone. Later boots take under a minute and go straight to the Home Screen
-   (there is no lock screen, and the side button does not lock).
+   newly restored iPhone. Later boots take under a minute and come up at iOS's lock screen
+   (swipe up for the Home Screen; `IDROID_LOCKSCREEN=0` switches it off).
 
 ### Running in Docker
 

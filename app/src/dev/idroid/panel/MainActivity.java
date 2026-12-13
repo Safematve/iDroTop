@@ -3,6 +3,7 @@
 package dev.idroid.panel;
 
 import android.app.Activity;
+import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.KeyEvent;
@@ -17,11 +18,11 @@ import android.window.OnBackInvokedDispatcher;
 /**
  * The iPhone (or the Apple Watch: Device) that runs on this device: boots it (Kernel) and shows its screen, on the whole
  * of this one's, with its sound. The Android volume keys are the phone's volume keys; there
- * is no side button (iOS is set not to lock: tools/fwprep/data.go).
+ * is no side button (a touch on a dark panel is the phone's, which wakes it: PanelView).
  */
 public final class MainActivity extends Activity {
     /** Wait before re-hiding unexpectedly visible bars so transient swipe peeks are not fought. */
-    private static final long IMMERSIVE_REHIDE_DELAY_MS = 2000;
+    private static final long IMMERSIVE_REHIDE_DELAY_MS = 500;
 
     private PanelLink link;
     private AudioLink sound;
@@ -41,6 +42,9 @@ public final class MainActivity extends Activity {
     private MacControls macControls;
     private Thread bootWatch;  // the boot's end, if this app process started it (watchBoot)
     private int bootWatched = -1;  // the boot that watcher belongs to: a new boot gets its own
+
+    /** Current fold state (0=unknown, 2=HALF_OPENED, 3=FLAT per Android FoldState). */
+    private int foldState = 0;
 
     /** The watch's case around its panel, with the Digital Crown and the side button (WatchCase). */
     private WatchCase watchCase;
@@ -111,6 +115,36 @@ public final class MainActivity extends Activity {
         if (device == Device.PHONE) quickActions = new GuestQuickActions(this);
         if (savedInstanceState == null) handleQuickActions(getIntent());
         UpdateCheck.onLaunch(this);  // a newer release on GitHub: offered in a dialog
+        updateFoldableLayout(getResources().getConfiguration());
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        updateFoldableLayout(newConfig);
+        applyImmersiveMode();
+    }
+
+    /**
+     * The room the panel is in: a Galaxy Z Fold's inner screen is nearly square, and the
+     * iPhone's panel is fitted into it with bars beside it, its own shape and never stretched
+     * (PanelView). Only the room changes here: the guest's panel was fixed when its system
+     * started (PhoneDisplay), and 390 points at 3x is the iPhone's density on this screen.
+     */
+    private void updateFoldableLayout(Configuration cfg) {
+        if (watch || mac || Device.current(this) != Device.PHONE || cfg == null) return;
+        int w = cfg.screenWidthDp;
+        int h = cfg.screenHeightDp;
+        float ratio = (w > 0 && h > 0) ? (Math.min(w, h) / (float) Math.max(w, h)) : 0f;
+        boolean unfolded = cfg.smallestScreenWidthDp >= 600 || ratio >= 0.72f;
+        int newFoldState = unfolded ? 3 : 0;
+        if (newFoldState != foldState) {
+            foldState = newFoldState;
+            setRequestedOrientation(unfolded
+                    ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+                    : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            if (panel != null) panel.setFoldState(foldState);
+        }
     }
 
     @Override

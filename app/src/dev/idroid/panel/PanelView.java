@@ -167,6 +167,16 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
     private int exclusionWidth, exclusionHeight;  // main thread: last bounds sent to gesture exclusion
     private float exclusionDensity;
     private boolean exclusionActive;   // main thread: whether non-empty exclusion rects are applied
+
+    /** Current fold state (0=unknown, 2=HALF_OPENED, 3=FLAT): only says to lay out again when it changes. */
+    private volatile int foldState;
+    /**
+     * Whether only a finger that comes down on the panel is iOS's (the phone: a foldable's
+     * inner screen leaves bars beside a panel fitted by its own shape). Elsewhere the case or
+     * the controls take the touches around it themselves.
+     */
+    private final boolean touchesOnlyOnPanel;
+
     private final AtomicBoolean controlsRefreshQueued = new AtomicBoolean();
     private final Runnable controlsRefresh = () -> {
         controlsRefreshQueued.set(false);
@@ -214,6 +224,7 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
         readyAtLatest = watch ? WATCH_READY_MS : mac ? MAC_READY_MS : READY_AT_LATEST_MS;
         saverOn = saverOnNow();
         zoomButton = device == Device.PAD ? new ZoomButton(context) : null;
+        touchesOnlyOnPanel = device == Device.PHONE;
         getHolder().addCallback(this);
         textPaint.setColor(Color.LTGRAY);
         textPaint.setTextAlign(Paint.Align.CENTER);
@@ -263,6 +274,21 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
     void setLink(PanelLink link) {
         synchronized (lock) { this.link = link; }
         onConnection(link, false);
+    }
+
+    /**
+     * Tells the fold state (0=unknown, 2=HALF_OPENED, 3=FLAT per Android FoldState). A fold
+     * gives the panel another room: it is laid out again at once by the view's size, which is
+     * already the new one when the configuration says so, and the surface's own change lays
+     * it out again where that comes later. The panel keeps its own shape either way.
+     */
+    void setFoldState(int state) {
+        if (foldState == state) return;
+        foldState = state;
+        layoutScreen(getWidth(), getHeight());
+        // The screen may have another display with modes of its own: ask for the guest's rate
+        // again there (no-op until the guest has reported one).
+        applyRateNow();
     }
 
     // ---- drawing ----
@@ -378,6 +404,8 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
                 hostSize = 0;
             }
         }
+        // The panel keeps its own shape in any room: a foldable's inner screen, nearly square,
+        // gets it as large as fits, with bars beside it, never stretched to fill it.
         float w = Math.min(width, height * aspect), h;
         if (watch) {
             w *= WATCH_FILL;
@@ -1132,6 +1160,18 @@ final class PanelView extends SurfaceView implements SurfaceHolder.Callback, Pan
             return true;
         }
         if (zoomButton != null && zoomTouch(e)) return true;
+        // A finger that comes down beside the panel (a foldable's inner screen leaves bars
+        // beside it) is not at the panel's rim: iOS gets no touch of it at all, rather than
+        // one clamped to an edge it never came near.
+        if (touchesOnlyOnPanel
+                && (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN)) {
+            int i = e.getActionIndex();
+            synchronized (lock) {
+                // Nothing laid out yet (no rectangle): no room to judge by, and the next
+                // touch has one.
+                if (!screen.isEmpty() && !screen.contains(e.getX(i), e.getY(i))) return true;
+            }
+        }
         switch (action) {
             case MotionEvent.ACTION_DOWN:
             case MotionEvent.ACTION_POINTER_DOWN: {

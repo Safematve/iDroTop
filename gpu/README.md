@@ -259,8 +259,8 @@ one per line, which replaces the host's `-v` for that boot.
   the screen stands still.
 - Some phones refuse `adb shell input` (no INJECT_EVENTS for the shell): drive iOS with
   `scripts/panel.sh`, look at the screen with `adb exec-out screencap -p`.
-- Where a boot ends at a lock screen: `scripts/panel.sh wake sleep 1.5 swipe 0.5 0.995
-  0.5 0.35 0.2` unlocks.
+- A boot ends at iOS's lock screen: `scripts/panel.sh wake sleep 1.5 swipe 0.5 0.995
+  0.5 0.35 0.2` unlocks it.
 
 ## In-place attachment reads (`gpu/patches/metal2vulkan`)
 

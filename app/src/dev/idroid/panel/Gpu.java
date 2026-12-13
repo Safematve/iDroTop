@@ -380,7 +380,13 @@ final class Gpu {
         // is on, and lets them back to the guest's rate when saver goes off. While
         // saver is on the guest may pace above the 60 Hz panel until saver turns off.
         float allowed = allowedRate(c, false);
-        if (allowed >= 10) Collections.addAll(o, "--refresh", String.valueOf(Math.round(allowed)));
+        if (allowed >= 10) {
+            Collections.addAll(o, "--refresh", String.valueOf(Math.round(allowed)));
+            // The rate the guest's beat is latched at for this session: the log says what
+            // the panel and the system allowed when it was chosen (Adaptive motion
+            // smoothness on a 120 Hz panel: 120).
+            Log.i(TAG, "the guest beats at " + Math.round(allowed) + " Hz");
+        }
         return o;
     }
 

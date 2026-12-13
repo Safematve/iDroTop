@@ -145,8 +145,11 @@ Run automatically by `run.sh`, `boot.sh`, and `demo.sh`, `scripts/prepare-data.s
 (directories, persona manifest, finished Setup Assistant, disabled missing-hardware daemons,
 and the sparse APFS image at `/dev/disk0s1` formatted by the firmware's `newfs_apfs`).
 
-By default `fwprep data` disables the lock screen via SpringBoard's `SBDontLockEver` managed
-preference. Set `IDROID_LOCKSCREEN=1` in the environment to keep the lock screen enabled.
+By default `fwprep data` leaves iOS's lock screen as the firmware has it and sets the time
+zone to Europe/Minsk where the firmware's zone data has it (UTC otherwise; the app sets it
+to the Android device's at every boot). Set `IDROID_LOCKSCREEN=0` in the environment, or
+pass `-lockscreen=false`, to switch the lock screen off with SpringBoard's `SBDontLockEver`
+managed preference.
 
 ### Shared cache patches (`tools/fwprep/cache.go`)
 

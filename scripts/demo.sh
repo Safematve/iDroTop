@@ -13,7 +13,7 @@
 # a new Data volume; the staged copy is not needed afterwards. The first boot of that
 # volume is slow (data migration and the installation of the system apps: about ten minutes
 # in the app, at the Apple logo with a progress bar); later boots take under a minute to
-# the Home Screen. ANDROID_SERIAL selects the device.
+# iOS's lock screen. ANDROID_SERIAL selects the device.
 set -e
 cd "$(dirname "$0")/.."
 IDROID_TARGET=app
@@ -56,5 +56,5 @@ scripts/install-audio.sh
 # firmware): the app boots without it.
 dsh "touch $D/setup-by-script"
 adb shell am start -n $PKG/.MainActivity >/dev/null
-echo "The app is open and iOS is booting in it, up to the Home Screen (there is no lock screen)."
+echo "The app is open and iOS is booting in it, to its lock screen (swipe up for the Home Screen)."
 echo "Log: adb shell run-as $PKG cat files/ikernel.log"
