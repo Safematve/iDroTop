@@ -1,5 +1,5 @@
 ﻿<p align="center">
-  <img src="app/res/drawable/ic_launcher_foreground.xml" width="96" alt="iDroTop logo">
+  <img src="site/icon.svg" width="96" alt="iDroTop logo">
 </p>
 
 <h1 align="center">iDroTop</h1>
@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com"><strong>📥 Скачать APK (Releases)</strong></a> ·
+  <a href="https://github.comSafematve/iDroTop/releases"><strong>📥 Скачать APK (Releases)</strong></a> ·
   <a href="KNOWN-ISSUES.md">Известные ограничения</a> ·
   <a href="docs/building.md">Сборка из исходников</a>
 </p>
@@ -32,15 +32,16 @@
 
 ## 📸 Скриншоты
 
-> *Скриншоты работы интерфейса iOS доступны в разделе [Releases](https://github.com).*
+> *Скриншоты работы интерфейса iOS доступны в разделе [Releases](https://github.comSafematve/iDroTop/releases).*
 
 ## 🚀 Быстрый старт
 
-1. Перейдите в раздел **[Releases](https://github.com)** и скачайте актуальный **`iDroTop-v*.apk`**.
+1. Перейдите в раздел **[Releases](https://github.comSafematve/iDroTop/releases)** и скачайте актуальный **`iDroTop-v*.apk`**.
 2. Установите APK на смартфон и запустите **`iDroTop`**.
 3. Следуйте встроенному мастеру первоначальной настройки (проверка устройства, загрузка и распаковка официальной прошивки iOS с серверов Apple).
 
 ## ⚖️ Лицензия и примечания
 
-- Приложение не содержит проприетарного кода Apple — прошивка iOS загружается напрямую с официальных серверов Apple при первой первой настройке.
-- Проект основан на открытом исходном коде [tiann/iDroid](https://github.com) и распространяется по лицензии **GPL-3.0-or-later** ([LICENSE](LICENSE), [TRADEMARKS.md](TRADEMARKS.md)).
+- Приложение не содержит проприетарного кода Apple — прошивка iOS загружается напрямую с официальных серверов Apple при первой настройке.
+- Проект основан на открытом исходном коде [tiann/iDroid](https://github.comSafematve/iDroTop/releases) и распространяется по лицензии **GPL-3.0-or-later** ([LICENSE](LICENSE), [TRADEMARKS.md](TRADEMARKS.md)).
+
